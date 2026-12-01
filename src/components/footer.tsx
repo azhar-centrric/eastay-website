@@ -15,9 +15,7 @@ export function Footer() {
     <footer className="bg-ink-g text-white/75">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-[22px] py-16 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <span className="inline-block rounded-2xl bg-white px-4 py-3">
-            <Image src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} className="h-8 w-auto" />
-          </span>
+          <Image src="/eastay-logo-white.png" alt={logo.alt} width={logo.width} height={logo.height} className="h-14 w-auto md:h-16" />
           <p className="mt-5 max-w-xs text-sm leading-relaxed">Comfortable, affordable and convenient accommodation in Kakkanad and Vennala, Ernakulam.</p>
         </div>
         <div>

@@ -15,7 +15,7 @@ export const siteConfig = {
     headline: ["Comfortable AC rooms, ", "simply priced", "."] as const,
     /** Shown as written. (A {price} token would be replaced with the lowest monthly price from hostels.ts.) */
     description: "Our Rooms start from ₹4,000/month.",
-    image: { src: "/images/hero-building.jpg", width: 1141, height: 1378, alt: "Eastay hostel building on a tree-lined street, with architectural floor plans above" },
+    image: { src: encodeURI("/hostel images/hostel.webp"), width: 1800, height: 771, alt: "Eastay hostel building surrounded by palm trees" },
   },
 
   /** Headline "from" rent shown on the hero and pricing cards. */

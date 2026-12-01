@@ -18,7 +18,7 @@ export function HostelSection() {
             const images = hostel.gallery?.length ? hostel.gallery : [hostel.image];
             return (
               <article key={hostel.id} className="rounded-[36px] border border-line bg-white p-3 shadow-[0_30px_70px_-30px_rgba(5,46,33,0.25)]">
-                <HostelCarousel images={images} label={hostel.name} placeholder={hostel.placeholderPhotos} firstPriority={i === 0} />
+                <HostelCarousel images={images} label={hostel.name} firstPriority={i === 0} />
                 <div className="p-5 sm:p-7">
                   <div className="flex flex-wrap items-center gap-3">
                     <h3 className="font-display text-4xl font-extrabold tracking-[-0.03em]">{hostel.name}</h3>

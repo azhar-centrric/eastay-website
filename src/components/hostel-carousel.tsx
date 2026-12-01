@@ -5,10 +5,10 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Img = { src: string; alt: string };
+type Img = { src: string; alt: string; placeholder?: boolean };
 
 /** Swipeable photo carousel (scroll-snap) with arrows and dots. */
-export function HostelCarousel({ images, label, placeholder, firstPriority }: { images: Img[]; label: string; placeholder?: boolean; firstPriority?: boolean }) {
+export function HostelCarousel({ images, label, firstPriority }: { images: Img[]; label: string; firstPriority?: boolean }) {
   const track = useRef<HTMLUListElement>(null);
   const [index, setIndex] = useState(0);
   const count = images.length;
@@ -58,7 +58,7 @@ export function HostelCarousel({ images, label, placeholder, firstPriority }: { 
         </>
       )}
 
-      {placeholder && (
+      {images[index]?.placeholder && (
         <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-ink-g/60 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur">
           Photos coming soon · illustrations shown
         </span>

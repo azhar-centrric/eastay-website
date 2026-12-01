@@ -10,7 +10,7 @@ export function HeroSection() {
   const { contact, hero } = siteConfig;
   return (
     <section id="top" aria-label={siteConfig.name} className="relative isolate flex min-h-[100svh] items-end overflow-hidden bg-ink-g text-white">
-      <Image src={hero.image.src} alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[50%_85%]" />
+      <Image src={hero.image.src} alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[35%_50%] lg:object-center" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink-g/95 via-ink-g/60 to-ink-g/45" />
 
       <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-[22px] pb-12 pt-32 lg:grid-cols-12 lg:items-end lg:pb-16">

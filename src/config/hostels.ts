@@ -62,9 +62,9 @@ const hostel1Gallery = hostel1Files.map(({ file, alt }) => ({ src: encodeURI(`/h
 
 /** Illustrated stand-ins until real Vennala photos are added (drop files in /public/images and list them here). */
 const hostel2Gallery = [
-  { src: "/images/dummy-building.svg", alt: "Illustration of the Vennala hostel building" },
-  { src: "/images/dummy-room.svg", alt: "Illustration of an AC room" },
-  { src: "/images/dummy-common.svg", alt: "Illustration of a shared common area" },
+  { src: encodeURI("/hostel images/hostel.webp"), alt: "Vennala hostel building surrounded by palm trees" },
+  { src: "/images/dummy-room.svg", alt: "Illustration of an AC room", placeholder: true },
+  { src: "/images/dummy-common.svg", alt: "Illustration of a shared common area", placeholder: true },
 ];
 
 export type Hostel = {
@@ -78,7 +78,7 @@ export type Hostel = {
   /** Photo: replace the file in /public/images or change the path. */
   image: { src: string; alt: string };
   /** Optional photo gallery. When set, it replaces the single photo. */
-  gallery?: { src: string; alt: string }[];
+  gallery?: { src: string; alt: string; placeholder?: boolean }[];
   rooms: RoomPrice[];
   totalOccupancy: number;
   vacancy: number;
@@ -113,7 +113,6 @@ export const hostels: Hostel[] = [
     area: "Near the city",
     description: "A connected city-side stay in Vennala, close to work, study and daily essentials.",
     gallery: hostel2Gallery,
-    placeholderPhotos: true,
     image: { src: "/images/room-2.png", alt: "Hostel 2 (placeholder photo)" },
     rooms: [
       { sharing: 6, pricePerMonth: 5555 },

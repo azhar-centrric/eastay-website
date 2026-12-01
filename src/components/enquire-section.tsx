@@ -14,7 +14,7 @@ export function EnquireSection() {
       <div className="mx-auto grid max-w-[1200px] gap-12 px-[22px] lg:grid-cols-12 lg:items-start">
         <div className="lg:col-span-5">
           <h2 className="font-display text-[clamp(2.5rem,5vw,3.75rem)] font-extrabold leading-[0.95] tracking-[-0.035em]">Tell us what you need.</h2>
-          <p className="mt-5 text-lg leading-relaxed text-muted">Fill in your details and we’ll prepare your enquiry for WhatsApp. Nothing is sent until you choose to open WhatsApp.</p>
+          <p className="mt-5 text-lg leading-relaxed text-muted">Fill in your details to send us an enquiry, or message us directly on WhatsApp.</p>
           <ul className="mt-8 space-y-3">
             {rows.map(({ icon: Icon, label, value, href }) => (
               <li key={label} className="flex items-center gap-4 rounded-2xl border border-line bg-white px-5 py-4">

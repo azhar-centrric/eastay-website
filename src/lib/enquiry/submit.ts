@@ -1,5 +1,5 @@
 import type { EnquiryFormValues } from "./schema";
-import { createHttpTransport, createWeb3FormsTransport, type EnquiryTransport } from "./transports";
+import { createAppsScriptTransport, type EnquiryTransport } from "./transports";
 
 export type EnquiryPayload = EnquiryFormValues & {
   submittedAt: string;
@@ -11,15 +11,12 @@ export type SubmitResult =
   | { ok: false; reason: "not_configured" | "failed"; message: string };
 
 /**
- * Decide where enquiries go. Currently: nowhere, until NEXT_PUBLIC_ENQUIRY_ENDPOINT is set.
- * Swap or extend this function when a backend is chosen.
+ * Enquiries go to the Google Apps Script web app set in NEXT_PUBLIC_ENQUIRY_ENDPOINT
+ * (see docs/Code.gs). The site is a static export, so this value is baked in at build time.
  */
 function resolveTransport(): EnquiryTransport | null {
-  const web3formsKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
-  if (web3formsKey) return createWeb3FormsTransport(web3formsKey);
   const endpoint = process.env.NEXT_PUBLIC_ENQUIRY_ENDPOINT;
-  if (endpoint) return createHttpTransport(endpoint);
-  return null;
+  return endpoint ? createAppsScriptTransport(endpoint) : null;
 }
 
 export function isEnquiryConfigured() {
@@ -27,13 +24,14 @@ export function isEnquiryConfigured() {
 }
 
 export async function submitEnquiry(values: EnquiryFormValues): Promise<SubmitResult> {
+  // Bots fill the hidden field. Report success without sending anything.
+  if (values.website) return { ok: true };
+
   const transport = resolveTransport();
 
   if (!transport) {
     // Never pretend an enquiry was sent.
-    console.warn(
-      "[Eastay] Enquiry NOT sent: no backend configured. Set NEXT_PUBLIC_ENQUIRY_ENDPOINT or edit src/lib/enquiry/submit.ts.",
-    );
+    console.warn("[Eastay] Enquiry NOT sent: no backend configured. Set NEXT_PUBLIC_ENQUIRY_ENDPOINT.");
     return {
       ok: false,
       reason: "not_configured",

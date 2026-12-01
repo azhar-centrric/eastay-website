@@ -1,52 +1,68 @@
 import Image from "next/image";
-import { ArrowDown } from "lucide-react";
+import { Check, MessageCircle, Phone } from "lucide-react";
 import { siteConfig } from "@/config/site";
-import { formatRupees, startingPrice } from "@/config/hostels";
-import { EnquiryForm } from "@/components/enquiry-form";
+import { formatRupees } from "@/config/hostels";
+import { buildWhatsAppUrl, } from "@/lib/whatsapp";
+
+const trust = ["Direct booking", "Clean & safe", "No brokerage"];
 
 export function HeroSection() {
-  const { hero } = siteConfig;
-  const [before, accent, after] = hero.headline;
-  const description = hero.description.replace("{price}", formatRupees(startingPrice));
-
+  const { contact, hero } = siteConfig;
   return (
-    <section id="home" className="relative overflow-hidden bg-hero">
-      {/* Background on the left: the building photo, softened and faded so the text stays easy to read. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 w-full opacity-30 [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] lg:w-[62%] lg:opacity-60 lg:[mask-image:linear-gradient(to_right,#000_35%,transparent_100%)]"
-      >
-        <Image
-          src={hero.image.src}
-          alt=""
-          fill
-          priority
-          sizes="(min-width: 1024px) 62vw, 100vw"
-          className="object-cover object-[50%_35%]"
-        />
-        <div className="absolute inset-0 bg-hero/55" />
-      </div>
+    <section id="top" aria-label={siteConfig.name} className="relative isolate flex min-h-[100svh] items-end overflow-hidden bg-ink-g text-white">
+      <Image src={hero.image.src} alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[50%_85%]" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink-g/95 via-ink-g/60 to-ink-g/45" />
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-10 md:px-8 lg:grid-cols-12 lg:gap-10 lg:py-14">
-        <div className="animate-fade-up lg:col-span-5">
-          <h1 className="font-display text-[3.1rem] leading-[1] tracking-tight sm:text-7xl">
-            {before}
-            <em className="text-eastay">{accent}</em>
-            {after}
+      <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-[22px] pb-12 pt-32 lg:grid-cols-12 lg:items-end lg:pb-16">
+        <div className="lg:col-span-7">
+          <h1 className="font-display text-[clamp(6.5rem,15.3vw,13.75rem)] font-extrabold leading-[0.8] tracking-[-0.06em]">
+            Stay
+            <br />
+            easy.
           </h1>
-          <p className="mt-5 max-w-md text-base font-medium leading-relaxed text-ink/80 sm:text-lg">{description}</p>
-          <a
-            href="#hostels"
-            className="group mt-7 inline-flex items-center gap-2 text-[15px] font-medium text-ink underline-offset-4 hover:text-eastay hover:underline"
-          >
-            View hostels
-            <ArrowDown className="size-4 transition-transform group-hover:translate-y-0.5" aria-hidden />
-          </a>
+          <p className="mt-8 max-w-[34rem] text-lg leading-relaxed text-[#DCEFE5] md:text-[21px] md:leading-[1.6]">
+            Comfortable, affordable gents hostels in Kakkanad and Vennala, Ernakulam. Book directly with the Eastay team – no brokerage.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a
+              href={buildWhatsAppUrl("Hi Eastay, I'd like to enquire about a bed.")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-wa px-7 py-4 text-[15px] font-extrabold text-white shadow-[0_10px_30px_rgba(26,163,79,0.35),inset_0_1px_0_rgba(255,255,255,0.3)] transition-colors hover:bg-wa-d"
+            >
+              <MessageCircle className="size-[18px]" aria-hidden />
+              Enquire on WhatsApp
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            <a
+              href={contact.phoneHref}
+              className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-7 py-4 text-[15px] font-bold backdrop-blur transition-colors hover:bg-white/20"
+            >
+              <Phone className="size-[18px]" aria-hidden />
+              Call {contact.phoneDisplay}
+            </a>
+          </div>
+          <ul className="mt-6 flex flex-wrap gap-2.5">
+            {trust.map((t) => (
+              <li key={t} className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[13px] font-semibold backdrop-blur">
+                <Check className="size-3.5 text-glow" aria-hidden />
+                {t}
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div id="enquire" className="scroll-mt-6 lg:col-span-7 lg:flex lg:justify-end">
-          <div className="w-full max-w-3xl">
-            <EnquiryForm />
+        <div className="lg:col-span-5 lg:justify-self-end">
+          <div className="w-full max-w-[396px] rounded-[32px] border border-white/30 bg-white/10 p-[34px] shadow-[0_40px_80px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-xl">
+            <p className="text-[13px] font-semibold text-white/80">Monthly rent from</p>
+            <p className="mt-2 flex items-baseline gap-1.5">
+              <span className="font-display text-6xl font-extrabold tracking-[-0.04em] text-gold">{formatRupees(siteConfig.startingRent)}</span>
+              <span className="text-sm font-semibold text-white/80">/month</span>
+            </p>
+            <p className="mt-4 text-sm leading-relaxed text-white/80">Two locations, one easy stay. Pick the room that fits your routine.</p>
+            <a href="#hostels" className="mt-6 block rounded-full bg-white px-6 py-4 text-center text-[15px] font-extrabold text-ink transition-colors hover:bg-mint">
+              View both hostels
+            </a>
           </div>
         </div>
       </div>

@@ -18,6 +18,9 @@ export const siteConfig = {
     image: { src: "/images/hero-building.jpg", width: 1141, height: 1378, alt: "Eastay hostel building on a tree-lined street, with architectural floor plans above" },
   },
 
+  /** Headline "from" rent shown on the hero and pricing cards. */
+  startingRent: 4000,
+
   contact: {
     phoneDisplay: "+91 8138841989",
     phoneHref: "tel:+918138841989",
@@ -25,6 +28,7 @@ export const siteConfig = {
     whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "918138841989",
     whatsappDisplay: "+91 8138841989",
     email: "eastaygroup@gmail.com",
+    location: "Kakkanad & Vennala, Ernakulam",
   },
 } as const;
 

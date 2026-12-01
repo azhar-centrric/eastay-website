@@ -1,8 +1,11 @@
 import { Header } from "@/components/header";
 import { HeroSection } from "@/components/hero-section";
 import { HostelSection } from "@/components/hostel-section";
-import { FinalSection } from "@/components/final-section";
-import { MobileBar } from "@/components/mobile-bar";
+import { AmenitiesSection } from "@/components/amenities-section";
+import { RoomsSection } from "@/components/rooms-section";
+import { WhySection } from "@/components/why-section";
+import { EnquireSection } from "@/components/enquire-section";
+import { CloseSection } from "@/components/close-section";
 import { Footer } from "@/components/footer";
 
 export default function Home() {
@@ -12,10 +15,13 @@ export default function Home() {
       <main id="main">
         <HeroSection />
         <HostelSection />
-        <FinalSection />
+        <AmenitiesSection />
+        <RoomsSection />
+        <WhySection />
+        <EnquireSection />
+        <CloseSection />
       </main>
       <Footer />
-      <MobileBar />
     </>
   );
 }

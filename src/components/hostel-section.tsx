@@ -1,87 +1,61 @@
-import { formatRupees, hostels, visitMessage, type Hostel } from "@/config/hostels";
-import { Eyebrow } from "@/components/section-heading";
-import { Photo } from "@/components/photo";
-import { HostelGallery } from "@/components/hostel-gallery";
-import { HostelMap } from "@/components/hostel-map";
-import { WhatsAppButton } from "@/components/whatsapp-button";
+import { hostels, formatRupees, visitMessage } from "@/config/hostels";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { HostelCarousel } from "@/components/hostel-carousel";
 
-function HostelDetails({ hostel }: { hostel: Hostel }) {
-  const headingId = `${hostel.id}-title`;
-  return (
-    <article id={hostel.id} aria-labelledby={headingId} className="scroll-mt-6">
-      <h3 id={headingId} className="border-b border-ink pb-4 font-display text-4xl leading-none tracking-tight sm:text-5xl">
-        {hostel.name}
-      </h3>
-
-      <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-12">
-        <div className="self-start lg:col-span-5">
-          {hostel.gallery?.length ? (
-            <HostelGallery images={hostel.gallery} name={hostel.name} />
-          ) : (
-            <div className="relative aspect-[4/3] overflow-hidden bg-sand">
-              <Photo src={hostel.image.src} alt={hostel.image.alt} sizes="(min-width: 1024px) 40vw, 100vw" />
-            </div>
-          )}
-        </div>
-
-        <div className="lg:col-span-7">
-          <dl className="border-t border-line">
-            {hostel.rooms.map((room) => (
-              <div key={room.sharing} className="flex items-baseline justify-between gap-4 border-b border-line py-4">
-                <dt className="text-lg">{room.sharing} Sharing</dt>
-                <dd>
-                  <span className="font-display text-4xl leading-none sm:text-5xl">{formatRupees(room.pricePerMonth)}</span>
-                  <span className="ml-1 text-sm text-muted">/month</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-
-          <dl className="mt-6 grid grid-cols-2 gap-6">
-            <div>
-              <dt className="text-xs uppercase tracking-[0.14em] text-muted">Total occupancy</dt>
-              <dd className="mt-1 font-display text-4xl leading-none">{hostel.totalOccupancy}</dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-[0.14em] text-muted">Vacancy</dt>
-              <dd className="mt-1 font-display text-4xl leading-none text-eastay">
-                {hostel.vacancy > 0 ? hostel.vacancy : "Full"}
-              </dd>
-            </div>
-          </dl>
-
-          <ul className="mt-6 grid grid-cols-3 gap-x-2 gap-y-5 border-y border-line py-5 sm:grid-cols-6">
-            {hostel.facilities.map(({ label, icon: Icon }) => (
-              <li key={label} className="flex flex-col items-center gap-2 text-center">
-                <Icon className="size-6 text-eastay" strokeWidth={1.5} aria-hidden />
-                <span className="text-xs leading-tight sm:text-[13px]">{label}</span>
-              </li>
-            ))}
-          </ul>
-
-          <WhatsAppButton message={visitMessage(hostel)} size="lg" className="mt-8 w-full sm:w-auto">
-            Book a Visit
-          </WhatsAppButton>
-        </div>
-      </div>
-
-      <div className="mt-10">
-        <HostelMap hostel={hostel} />
-      </div>
-    </article>
-  );
-}
+const pill = "inline-flex items-center justify-center rounded-full border border-line bg-white px-5 py-3 text-sm font-bold text-ink transition-colors hover:bg-mint";
 
 export function HostelSection() {
   return (
-    <section id="hostels" className="scroll-mt-6 border-t border-line bg-paper">
-      <div className="mx-auto max-w-6xl px-5 py-16 md:px-8 md:py-24">
-        <Eyebrow>Our hostels</Eyebrow>
-        <h2 className="mt-4 font-display text-4xl leading-[1.05] tracking-tight sm:text-5xl">Rooms, prices and vacancy.</h2>
-        <div className="mt-12 space-y-16 md:mt-16 md:space-y-24">
-          {hostels.map((hostel) => (
-            <HostelDetails key={hostel.id} hostel={hostel} />
-          ))}
+    <section id="hostels" className="scroll-mt-4 bg-paper py-20 md:py-[104px]">
+      <div className="mx-auto max-w-[1200px] px-[22px]">
+        <h2 className="font-display text-[clamp(2.5rem,5vw,3.75rem)] font-extrabold leading-none tracking-[-0.035em]">Choose your neighbourhood.</h2>
+        <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
+          Two well-connected locations in Ernakulam, each with the same clear pricing, shared spaces and everyday comfort.
+        </p>
+
+        <div className="mt-12 grid gap-6 lg:grid-cols-2">
+          {hostels.map((hostel, i) => {
+            const images = hostel.gallery?.length ? hostel.gallery : [hostel.image];
+            return (
+              <article key={hostel.id} className="rounded-[36px] border border-line bg-white p-3 shadow-[0_30px_70px_-30px_rgba(5,46,33,0.25)]">
+                <HostelCarousel images={images} label={hostel.name} placeholder={hostel.placeholderPhotos} firstPriority={i === 0} />
+                <div className="p-5 sm:p-7">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h3 className="font-display text-4xl font-extrabold tracking-[-0.03em]">{hostel.name}</h3>
+                    <span className="rounded-full bg-gold/70 px-3.5 py-1.5 text-[13px] font-bold text-[#6B4A0F]">Limited beds</span>
+                  </div>
+                  <p className="mt-3 text-sm font-bold text-eastay">{hostel.area}</p>
+                  <p className="mt-3 leading-relaxed text-muted">{hostel.description}</p>
+
+                  <dl className="mt-6 grid grid-cols-2 gap-3">
+                    {hostel.rooms.map((r) => (
+                      <div key={r.sharing} className="rounded-2xl bg-mint p-4">
+                        <dt className="text-[13px] font-semibold text-muted">{r.sharing} sharing</dt>
+                        <dd className="mt-1 flex items-baseline gap-1">
+                          <span className="font-display text-3xl font-extrabold tracking-[-0.03em]">{formatRupees(r.pricePerMonth)}</span>
+                          <span className="text-xs font-semibold text-muted">/month</span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <a href={buildWhatsAppUrl(visitMessage(hostel))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-full bg-deep px-6 py-3 text-sm font-bold text-white shadow-lg shadow-deep/25 transition-colors hover:bg-forest">
+                      Book a visit<span className="sr-only"> (opens WhatsApp in a new tab)</span>
+                    </a>
+                    <a href={buildWhatsAppUrl(`Hi Eastay, I'd like to know more about the ${hostel.name} hostel.`)} target="_blank" rel="noopener noreferrer" className={pill}>
+                      WhatsApp<span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                    {hostel.map.url && (
+                      <a href={hostel.map.url} target="_blank" rel="noopener noreferrer" className={pill}>
+                        Directions<span className="sr-only"> to {hostel.name} (opens Google Maps in a new tab)</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>

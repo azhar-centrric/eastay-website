@@ -1,36 +1,46 @@
 import Image from "next/image";
 import { siteConfig } from "@/config/site";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
+
+const explore = [
+  { href: "#hostels", label: "Hostels" },
+  { href: "#amenities", label: "Amenities" },
+  { href: "#rooms", label: "Rooms & pricing" },
+  { href: "#enquire", label: "Enquire" },
+];
 
 export function Footer() {
   const { logo, contact } = siteConfig;
-  const linkClass = "underline-offset-4 transition-colors hover:text-eastay hover:underline";
+  const link = "transition-colors hover:text-white";
   return (
-    <footer className="border-t border-line bg-sand pb-20 md:pb-0">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-10 md:flex-row md:items-end md:justify-between md:px-8">
+    <footer className="bg-ink-g text-white/75">
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-[22px] py-16 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <Image src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} className="h-9 w-auto" />
-          <p className="mt-4 text-sm text-muted">
-            &copy; {new Date().getFullYear()} {siteConfig.name}
-          </p>
+          <span className="inline-block rounded-2xl bg-white px-4 py-3">
+            <Image src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} className="h-8 w-auto" />
+          </span>
+          <p className="mt-5 max-w-xs text-sm leading-relaxed">Comfortable, affordable and convenient accommodation in Kakkanad and Vennala, Ernakulam.</p>
         </div>
-        <ul className="flex flex-col gap-2 text-[15px] md:items-end">
-          <li>
-            <a href={contact.phoneHref} className={linkClass}>
-              {contact.phoneDisplay}
-            </a>
-          </li>
-          <li>
-            <a href={buildWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className={linkClass}>
-              WhatsApp<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          </li>
-          <li>
-            <a href={`mailto:${contact.email}`} className={linkClass}>
-              {contact.email}
-            </a>
-          </li>
-        </ul>
+        <div>
+          <h3 className="text-sm font-extrabold text-white">Contact</h3>
+          <ul className="mt-4 space-y-2.5 text-sm">
+            <li><a href={contact.phoneHref} className={link}>{contact.phoneDisplay}</a></li>
+            <li><a href={`mailto:${contact.email}`} className={link}>{contact.email}</a></li>
+            <li>{contact.location}</li>
+          </ul>
+        </div>
+        <div>
+          <h3 className="text-sm font-extrabold text-white">Explore</h3>
+          <ul className="mt-4 space-y-2.5 text-sm">
+            {explore.map((e) => (
+              <li key={e.href}><a href={e.href} className={link}>{e.label}</a></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-white/10">
+        <p className="mx-auto max-w-[1200px] px-[22px] py-6 text-xs">
+          &copy; {new Date().getFullYear()} {siteConfig.name} · {contact.location}
+        </p>
       </div>
     </footer>
   );

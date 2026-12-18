@@ -1,4 +1,4 @@
-import { hostels, formatRupees, visitMessage } from "@/config/hostels";
+import { hostels, formatRupees, roomGroups, roomTypeLabel, visitMessage } from "@/config/hostels";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { HostelCarousel } from "@/components/hostel-carousel";
 
@@ -16,30 +16,39 @@ export function HostelSection() {
         <div className="mt-12 grid gap-6 lg:grid-cols-2">
           {hostels.map((hostel, i) => {
             const images = hostel.gallery?.length ? hostel.gallery : [hostel.image];
+            const groups = roomGroups(hostel);
             return (
-              <article key={hostel.id} className="rounded-[36px] border border-line bg-white p-3 shadow-[0_30px_70px_-30px_rgba(5,46,33,0.25)]">
+              <article key={hostel.id} className="flex flex-col rounded-[36px] border border-line bg-white p-3 shadow-[0_30px_70px_-30px_rgba(5,46,33,0.25)]">
                 <HostelCarousel images={images} label={hostel.name} firstPriority={i === 0} />
-                <div className="p-5 sm:p-7">
+                <div className="flex flex-1 flex-col p-5 sm:p-7">
                   <div className="flex flex-wrap items-center gap-3">
                     <h3 className="font-display text-4xl font-extrabold tracking-[-0.03em]">{hostel.name}</h3>
                     <span className="rounded-full bg-gold/70 px-3.5 py-1.5 text-[13px] font-bold text-[#6B4A0F]">Limited beds</span>
+                    <span className="rounded-full bg-mint px-3.5 py-1.5 text-[13px] font-bold text-deep">{groups.length > 1 ? "AC & Non-AC" : "AC rooms"}</span>
                   </div>
                   <p className="mt-3 text-sm font-bold text-eastay">{hostel.area}</p>
                   <p className="mt-3 leading-relaxed text-muted">{hostel.description}</p>
 
-                  <dl className="mt-6 grid grid-cols-2 gap-3">
-                    {hostel.rooms.map((r) => (
-                      <div key={r.sharing} className="rounded-2xl bg-mint p-4">
-                        <dt className="text-[13px] font-semibold text-muted">{r.sharing} sharing</dt>
-                        <dd className="mt-1 flex items-baseline gap-1">
-                          <span className="font-display text-3xl font-extrabold tracking-[-0.03em]">{formatRupees(r.pricePerMonth)}</span>
-                          <span className="text-xs font-semibold text-muted">/month</span>
-                        </dd>
+                  <div className="mt-6 space-y-5">
+                    {groups.map(({ type, rooms }) => (
+                      <div key={type}>
+                        <p className="mb-2.5 text-xs font-extrabold uppercase tracking-[0.08em] text-deep">{roomTypeLabel[type]} rooms</p>
+                        <dl className="grid grid-cols-2 gap-3">
+                          {rooms.map((r) => (
+                            <div key={r.sharing} className={type === "ac" ? "rounded-2xl bg-mint p-4" : "rounded-2xl bg-[#FBF3E1] p-4"}>
+                              <dt className="text-[13px] font-semibold text-muted">{r.sharing} sharing</dt>
+                              <dd className="mt-1 flex items-baseline gap-1">
+                                <span className="font-display text-3xl font-extrabold tracking-[-0.03em]">{formatRupees(r.pricePerMonth)}</span>
+                                <span className="text-xs font-semibold text-muted">/month</span>
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
                       </div>
                     ))}
-                  </dl>
+                  </div>
 
-                  <div className="mt-6 flex flex-wrap gap-3">
+                  <div className="mt-auto flex flex-wrap gap-3 pt-6">
                     <a href={buildWhatsAppUrl(visitMessage(hostel))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-full bg-deep px-6 py-3 text-sm font-bold text-white shadow-lg shadow-deep/25 transition-colors hover:bg-forest">
                       Book a visit<span className="sr-only"> (opens WhatsApp in a new tab)</span>
                     </a>

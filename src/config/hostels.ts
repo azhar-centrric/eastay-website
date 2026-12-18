@@ -30,7 +30,7 @@ export type Facility = { label: string; icon: LucideIcon };
 
 /** Facility catalogue: add new ones here, then list them per hostel below. */
 export const facilityCatalog = {
-  ac: { label: "All rooms AC", icon: Snowflake },
+  ac: { label: "AC rooms", icon: Snowflake },
   laundry: { label: "Laundry", icon: WashingMachine },
   wifi: { label: "Wi-Fi", icon: Wifi },
   publicSpaces: { label: "Public spaces", icon: Sofa },
@@ -60,12 +60,19 @@ const hostel1Files = [
 ];
 const hostel1Gallery = hostel1Files.map(({ file, alt }) => ({ src: encodeURI(`/hostel images/${file}`), alt }));
 
-/** Illustrated stand-ins until real Vennala photos are added (drop files in /public/images and list them here). */
-const hostel2Gallery = [
-  { src: encodeURI("/hostel images/hostel.webp"), alt: "Vennala hostel building surrounded by palm trees" },
-  { src: "/images/dummy-room.svg", alt: "Illustration of an AC room", placeholder: true },
-  { src: "/images/dummy-common.svg", alt: "Illustration of a shared common area", placeholder: true },
+/** Photos in /public/hostel images/vennala hostel images (converted from HEIC to web-optimized JPG). */
+const hostel2Files = [
+  { file: "IMG_7014.jpg", alt: "Vennala hostel building exterior" },
+  { file: "IMG_7101.jpg", alt: "Vennala hostel entrance with Welcome home sign" },
+  { file: "IMG_7056.jpg", alt: "AC room with bunk beds, ceiling fan and lockers" },
+  { file: "IMG_7069.jpg", alt: "AC room with bunk bed, bean bag and window" },
+  { file: "IMG_7073.jpg", alt: "Dedicated study and deep-work desk area" },
+  { file: "IMG_7058.jpg", alt: "Clean tiled washroom with shower and wash basin" },
 ];
+const hostel2Gallery = hostel2Files.map(({ file, alt }) => ({
+  src: encodeURI(`/hostel images/vennala hostel images/${file}`),
+  alt,
+}));
 
 export type Hostel = {
   id: HostelId;
@@ -79,7 +86,10 @@ export type Hostel = {
   image: { src: string; alt: string };
   /** Optional photo gallery. When set, it replaces the single photo. */
   gallery?: { src: string; alt: string; placeholder?: boolean }[];
+  /** AC room prices (every hostel has these). */
   rooms: RoomPrice[];
+  /** Non-AC room prices. Leave out for hostels with AC rooms only. */
+  nonAcRooms?: RoomPrice[];
   totalOccupancy: number;
   vacancy: number;
   facilities: Facility[];
@@ -111,12 +121,16 @@ export const hostels: Hostel[] = [
     id: "hostel-2",
     name: "Vennala",
     area: "Near the city",
-    description: "A connected city-side stay in Vennala, close to work, study and daily essentials.",
+    description: "A connected city-side stay in Vennala, close to work, study and daily essentials. Choose AC or non-AC rooms.",
     gallery: hostel2Gallery,
     image: { src: "/images/room-2.png", alt: "Hostel 2 (placeholder photo)" },
     rooms: [
       { sharing: 6, pricePerMonth: 5555 },
       { sharing: 4, pricePerMonth: 6666 },
+    ],
+    nonAcRooms: [
+      { sharing: 6, pricePerMonth: 4555 },
+      { sharing: 4, pricePerMonth: 5666 },
     ],
     totalOccupancy: 65,
     vacancy: 65,
@@ -141,6 +155,40 @@ export function getMapEmbedSrc(map: HostelMap): string | null {
   return null;
 }
 
-export const startingPrice = Math.min(...hostels.flatMap((h) => h.rooms.map((r) => r.pricePerMonth)));
+export type RoomType = "ac" | "non-ac";
+export const roomTypeLabel: Record<RoomType, string> = { ac: "AC", "non-ac": "Non-AC" };
+
+/** The room types a hostel offers, with their prices. AC always comes first. */
+export function roomGroups(hostel: Hostel): { type: RoomType; rooms: RoomPrice[] }[] {
+  const groups: { type: RoomType; rooms: RoomPrice[] }[] = [{ type: "ac", rooms: hostel.rooms }];
+  if (hostel.nonAcRooms?.length) groups.push({ type: "non-ac", rooms: hostel.nonAcRooms });
+  return groups;
+}
+
+export type PricingPlan = { type: RoomType; sharing: number; pricePerMonth: number; hostels: string[] };
+
+/**
+ * One plan per room type and sharing option, listing which hostels offer it.
+ * If two hostels ever price the same plan differently, the first hostel's price is shown.
+ */
+export function pricingPlans(): PricingPlan[] {
+  const plans = new Map<string, PricingPlan>();
+  for (const hostel of hostels) {
+    for (const { type, rooms } of roomGroups(hostel)) {
+      for (const room of rooms) {
+        const key = `${type}-${room.sharing}`;
+        const existing = plans.get(key);
+        if (existing) existing.hostels.push(hostel.name);
+        else plans.set(key, { type, sharing: room.sharing, pricePerMonth: room.pricePerMonth, hostels: [hostel.name] });
+      }
+    }
+  }
+  return [...plans.values()].sort((a, b) => (a.type === b.type ? b.sharing - a.sharing : a.type === "ac" ? -1 : 1));
+}
+
+/** "Kakkanad & Vennala", or "Vennala only" when a single hostel offers it. */
+export const hostelList = (names: string[]) => (names.length === 1 ? `${names[0]} only` : names.join(" & "));
+
+export const startingPrice = Math.min(...hostels.flatMap((h) => roomGroups(h).flatMap((g) => g.rooms.map((r) => r.pricePerMonth))));
 
 export const formatRupees = (amount: number) => `₹${new Intl.NumberFormat("en-IN").format(amount)}`;

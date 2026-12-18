@@ -6,7 +6,7 @@ import "./globals.css";
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
 
-const title = `${siteConfig.name} — AC shared rooms, prices and vacancy`;
+const title = `${siteConfig.name} — AC & non-AC shared rooms in Kakkanad & Vennala`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),

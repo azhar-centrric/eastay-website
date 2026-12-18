@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Menu, X } from "lucide-react";
+import { InstagramIcon } from "@/components/instagram-icon";
 import { siteConfig } from "@/config/site";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
@@ -16,7 +17,7 @@ const links = [
 const visitUrl = buildWhatsAppUrl("Hi Eastay, I'd like to book a visit.");
 
 export function Header() {
-  const { logo } = siteConfig;
+  const { contact, logo } = siteConfig;
   const [open, setOpen] = useState(false);
 
   return (
@@ -36,6 +37,15 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <a
+              href={contact.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Follow ${contact.instagramHandle} on Instagram (opens in a new tab)`}
+              className="hidden size-10 items-center justify-center rounded-full border border-line text-ink transition-colors hover:border-eastay hover:text-eastay sm:inline-flex"
+            >
+              <InstagramIcon className="size-[18px]" aria-hidden />
+            </a>
             <a
               href={visitUrl}
               target="_blank"
@@ -73,6 +83,16 @@ export function Header() {
                 {l.label}
               </a>
             ))}
+            <a
+              href={contact.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2.5 rounded-2xl px-4 py-3.5 text-base font-semibold text-ink hover:bg-mint"
+            >
+              <InstagramIcon className="size-[18px] text-eastay" aria-hidden />
+              Instagram ({contact.instagramHandle})
+            </a>
           </nav>
         )}
       </div>

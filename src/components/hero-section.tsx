@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Check, MessageCircle, Phone } from "lucide-react";
+import { InstagramIcon } from "@/components/instagram-icon";
 import { siteConfig } from "@/config/site";
 import { formatRupees } from "@/config/hostels";
 import { buildWhatsAppUrl, } from "@/lib/whatsapp";
@@ -40,6 +41,16 @@ export function HeroSection() {
             >
               <Phone className="size-[18px]" aria-hidden />
               Call {contact.phoneDisplay}
+            </a>
+            <a
+              href={contact.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-6 py-4 text-[15px] font-bold backdrop-blur transition-colors hover:bg-white/20"
+            >
+              <InstagramIcon className="size-[18px]" aria-hidden />
+              {contact.instagramHandle}
+              <span className="sr-only"> on Instagram (opens in a new tab)</span>
             </a>
           </div>
           <ul className="mt-6 flex flex-wrap gap-2.5">

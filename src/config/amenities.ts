@@ -4,7 +4,7 @@ export type Amenity = { title: string; text: string; icon: LucideIcon; tone?: "g
 
 /** Shown in the amenities grid. The first two render as large feature cards. */
 export const amenities: Amenity[] = [
-  { title: "All rooms AC", text: "Cool, comfortable rooms through every season.", icon: Snowflake, tone: "green" },
+  { title: "AC rooms", text: "Cool, comfortable AC rooms through every season, with non-AC options at Vennala.", icon: Snowflake, tone: "green" },
   { title: "High-speed Wi-Fi", text: "Stay connected for work, study and streaming.", icon: Wifi, tone: "dark" },
   { title: "Laundry", text: "Simple, regular laundry support for daily life.", icon: WashingMachine },
   { title: "24x7 water", text: "Round-the-clock supply, without the wait.", icon: Droplets },

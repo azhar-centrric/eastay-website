@@ -7,7 +7,7 @@ export const siteConfig = {
   name: "Eastay Hostels",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   description:
-    "Shared AC rooms at Eastay Hostels. See prices and vacancy, book a visit on WhatsApp or send an enquiry.",
+    "Shared AC and non-AC rooms at Eastay Hostels in Kakkanad and Vennala, Ernakulam. See prices, book a visit on WhatsApp or send an enquiry.",
   logo: { src: "/eastay-logo.png", width: 1200, height: 441, alt: "Eastay Hostels" },
 
   hero: {
@@ -28,6 +28,8 @@ export const siteConfig = {
     whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "918138841989",
     whatsappDisplay: "+91 8138841989",
     email: "eastaygroup@gmail.com",
+    instagramHandle: "@eastayhostels",
+    instagramUrl: "https://www.instagram.com/eastayhostels/",
     location: "Kakkanad & Vennala, Ernakulam",
   },
 } as const;

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { InstagramIcon } from "@/components/instagram-icon";
 import { siteConfig } from "@/config/site";
 
 const explore = [
@@ -23,6 +24,17 @@ export function Footer() {
           <ul className="mt-4 space-y-2.5 text-sm">
             <li><a href={contact.phoneHref} className={link}>{contact.phoneDisplay}</a></li>
             <li><a href={`mailto:${contact.email}`} className={link}>{contact.email}</a></li>
+            <li>
+              <a
+                href={contact.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex items-center gap-1.5 ${link}`}
+              >
+                <InstagramIcon className="size-4" aria-hidden />
+                {contact.instagramHandle}
+              </a>
+            </li>
             <li>{contact.location}</li>
           </ul>
         </div>

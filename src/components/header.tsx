@@ -8,10 +8,10 @@ import { siteConfig } from "@/config/site";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 const links = [
-  { href: "#hostels", label: "Hostels" },
-  { href: "#amenities", label: "Amenities" },
-  { href: "#rooms", label: "Rooms & pricing" },
-  { href: "#enquire", label: "Contact" },
+  { href: "/#hostels", label: "Hostels" },
+  { href: "/#amenities", label: "Amenities" },
+  { href: "/#rooms", label: "Rooms & pricing" },
+  { href: "/#enquire", label: "Contact" },
 ];
 
 const visitUrl = buildWhatsAppUrl("Hi Eastay, I'd like to book a visit.");
@@ -24,7 +24,7 @@ export function Header() {
     <header className="fixed inset-x-0 top-0 z-40 px-4 pt-3">
       <div className="relative mx-auto max-w-[1120px]">
         <div className="flex h-16 items-center justify-between rounded-full border border-line bg-white pl-5 pr-2.5 shadow-[0_12px_40px_rgba(5,46,33,0.14)]">
-          <a href="#top" aria-label={`${siteConfig.name} home`} className="shrink-0">
+          <a href="/#top" aria-label={`${siteConfig.name} home`} className="shrink-0">
             <Image src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} priority className="h-8 w-auto" />
           </a>
 

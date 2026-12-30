@@ -10,7 +10,40 @@ export function isRegistrationConfigured() {
   return Boolean(process.env.NEXT_PUBLIC_REGISTRATION_ENDPOINT);
 }
 
-function buildRegistrationFormData(values: RegistrationFormValues): FormData {
+
+const MAX_IMAGE_SIDE = 2000;
+const SHRINK_ABOVE_BYTES = 800 * 1024;
+
+/**
+ * Phone photos are often 4 to 8 MB, which is slow to upload on mobile data.
+ * Big images are scaled down (longest side 2000 px) and saved as JPEG. PDFs and small files are left alone.
+ * If anything goes wrong the original file is sent unchanged.
+ */
+async function shrinkImage(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.size <= SHRINK_ABOVE_BYTES) return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.round(bitmap.width * scale);
+    const height = Math.round(bitmap.height * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
+
+async function buildRegistrationFormData(values: RegistrationFormValues): Promise<FormData> {
   const fd = new FormData();
   const hostel = hostels.find((h) => h.id === values.hostelId);
   const room = getRoomOptionsForHostel(values.hostelId).find((r) => r.value === values.roomOption);
@@ -65,9 +98,14 @@ function buildRegistrationFormData(values: RegistrationFormValues): FormData {
     fd.append(k, v);
   }
 
-  fd.append("photo", values.photo);
-  fd.append("idProofFile", values.idProofFile);
-  if (values.officeIdFile) fd.append("officeIdFile", values.officeIdFile);
+  const [photo, idProofFile, officeIdFile] = await Promise.all([
+    shrinkImage(values.photo),
+    shrinkImage(values.idProofFile),
+    values.officeIdFile ? shrinkImage(values.officeIdFile) : Promise.resolve(undefined),
+  ]);
+  fd.append("photo", photo);
+  fd.append("idProofFile", idProofFile);
+  if (officeIdFile) fd.append("officeIdFile", officeIdFile);
 
   return fd;
 }
@@ -91,7 +129,8 @@ export async function submitRegistration(values: RegistrationFormValues): Promis
   try {
     const res = await fetch(endpoint, {
       method: "POST",
-      body: buildRegistrationFormData(values),
+      body: await buildRegistrationFormData(values),
+      signal: AbortSignal.timeout(90_000),
     });
     if (!res.ok) {
       throw new Error(`Registration endpoint responded with ${res.status}`);

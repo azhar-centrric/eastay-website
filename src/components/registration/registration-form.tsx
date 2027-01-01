@@ -14,7 +14,7 @@ import {
   Send,
   TriangleAlert,
 } from "lucide-react";
-import { formatRupees, hostels } from "@/config/hostels";
+import { hostels, roomTypeLabel, type RoomType } from "@/config/hostels";
 import {
   DECLARATION_TEXT,
   REGISTRATION_DEFAULTS,
@@ -30,7 +30,6 @@ import {
   getRoomOptionsForHostel,
   ID_PROOF_TYPES,
   OCCUPATIONS,
-  PAYMENT_MODES,
   registrationSchema,
   STEP_FIELDS,
   VEHICLE_TYPES,
@@ -97,7 +96,6 @@ function Field({
 export function RegistrationForm() {
   const [step, setStep] = useState(0);
   const [invalidMessage, setInvalidMessage] = useState("");
-  const [sameAsMobile, setSameAsMobile] = useState(false);
   const [submitState, setSubmitState] = useState<
     { status: "idle" } | { status: "success"; name: string } | { status: "error"; reason: "not_configured" | "failed"; message: string }
   >({ status: "idle" });
@@ -151,13 +149,8 @@ export function RegistrationForm() {
       vehicleType: "None",
       vehicleRegNo: "",
       roomOption: "ac-6",
-      advancePaid: "",
-      paymentMode: "Pay at check-in",
-      paymentRefNo: "",
       acceptedTerms: false,
       signatureDataUrl: "",
-      place: "",
-      declarationDate: todayIso,
     },
   });
 
@@ -167,27 +160,32 @@ export function RegistrationForm() {
   const occupation = watch("occupation");
   const vehicleType = watch("vehicleType");
   const roomOption = watch("roomOption");
-  const paymentMode = watch("paymentMode");
-  const fullName = watch("fullName");
 
   const age = useMemo(() => calculateAge(dateOfBirth), [dateOfBirth]);
   const roomOptions = useMemo(() => getRoomOptionsForHostel(hostelId), [hostelId]);
-  const selectedRoom = useMemo(
-    () => roomOptions.find((r) => r.value === roomOption) ?? roomOptions[0],
-    [roomOptions, roomOption],
-  );
+  const selectedRoom = useMemo(() => roomOptions.find((r) => r.value === roomOption), [roomOptions, roomOption]);
+  const roomTypes = useMemo(() => [...new Set(roomOptions.map((r) => r.type))] as RoomType[], [roomOptions]);
+  const roomType: RoomType = roomOption.startsWith("non-ac") ? "non-ac" : "ac";
+  const sharingOptions = useMemo(() => roomOptions.filter((r) => r.type === roomType), [roomOptions, roomType]);
 
-  // Sync WhatsApp when "Same as mobile" is checked.
+  const pickRoomType = (type: RoomType) => {
+    const wanted = selectedRoom?.sharing;
+    const next = roomOptions.find((r) => r.type === type && r.sharing === wanted) ?? roomOptions.find((r) => r.type === type);
+    if (next) setValue("roomOption", next.value, { shouldValidate: true });
+  };
+
+  // WhatsApp number follows the mobile number until the resident types a different WhatsApp number.
+  const whatsappEdited = useRef(false);
   useEffect(() => {
-    if (sameAsMobile) {
-      setValue("whatsapp", mobile, { shouldValidate: true });
-    }
-  }, [sameAsMobile, mobile, setValue]);
+    if (!whatsappEdited.current) setValue("whatsapp", mobile, { shouldDirty: true });
+  }, [mobile, setValue]);
 
-  // Reset roomOption if switching from Vennala (Non-AC) to Kakkanad (AC only).
+  // Switching hostel can remove the chosen room (for example Non-AC at Kakkanad): keep the same sharing if possible.
   useEffect(() => {
     if (!roomOptions.some((r) => r.value === roomOption)) {
-      setValue("roomOption", roomOptions[0].value, { shouldValidate: true });
+      const sharing = Number(roomOption.split("-").pop());
+      const fallback = roomOptions.find((r) => r.sharing === sharing) ?? roomOptions[0];
+      setValue("roomOption", fallback.value, { shouldValidate: true });
     }
   }, [roomOptions, roomOption, setValue]);
 
@@ -201,14 +199,17 @@ export function RegistrationForm() {
       const raw = sessionStorage.getItem(DRAFT_KEY);
       if (raw) {
         const draft = JSON.parse(raw) as { step?: number; values?: Partial<RegistrationFormValues> };
-        if (draft.values) reset({ ...getValues(), ...draft.values, declarationDate: todayIso });
+        if (draft.values) {
+          whatsappEdited.current = !!draft.values.whatsapp && draft.values.whatsapp !== draft.values.mobile;
+          reset({ ...getValues(), ...draft.values });
+        }
         if (typeof draft.step === "number" && draft.step >= 0 && draft.step < STEPS.length) setStep(draft.step);
       }
     } catch {
       // ignore a damaged draft
     }
     draftReady.current = true;
-  }, [reset, getValues, todayIso]);
+  }, [reset, getValues]);
 
   const saveDraft = (currentStep: number) => {
     if (!draftReady.current || draftPaused.current) return;
@@ -287,6 +288,7 @@ export function RegistrationForm() {
           // ignore
         }
         setSubmitState({ status: "success", name: data.fullName });
+        whatsappEdited.current = false;
         reset();
       } else {
         setSubmitState({ status: "error", reason: res.reason, message: res.message });
@@ -487,37 +489,22 @@ export function RegistrationForm() {
                 <input id="mobile" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" aria-invalid={!!errors.mobile} className={fieldClass} {...register("mobile")} />
               </Field>
 
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label htmlFor="whatsapp" className="text-xs font-bold text-ink">
-                    WhatsApp no. <span aria-hidden className="text-eastay">*</span>
-                  </label>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-muted">
-                    <input
-                      type="checkbox"
-                      checked={sameAsMobile}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setSameAsMobile(checked);
-                        if (checked) setValue("whatsapp", mobile, { shouldValidate: true });
-                      }}
-                      className="size-3.5 accent-eastay"
-                    />
-                    Same as mobile
-                  </label>
-                </div>
+              <Field id="whatsapp" label="WhatsApp no." required error={errors.whatsapp?.message}>
                 <input
                   id="whatsapp"
                   type="tel"
                   inputMode="tel"
-                  readOnly={sameAsMobile}
                   placeholder="+91 98765 43210"
                   aria-invalid={!!errors.whatsapp}
-                  className={cn(fieldClass, sameAsMobile && "opacity-75")}
-                  {...register("whatsapp")}
+                  className={fieldClass}
+                  {...register("whatsapp", {
+                    onChange: (e) => {
+                      whatsappEdited.current = String(e.target.value).trim() !== "";
+                    },
+                  })}
                 />
-                <FieldError message={errors.whatsapp?.message} />
-              </div>
+                <p className="mt-1.5 text-xs text-muted">Filled in from your mobile number. Change it if your WhatsApp number is different.</p>
+              </Field>
 
               <Field id="email" label="Email" required error={errors.email?.message} className="sm:col-span-2">
                 <input id="email" type="email" autoComplete="email" placeholder="you@example.com" aria-invalid={!!errors.email} className={fieldClass} {...register("email")} />
@@ -624,9 +611,10 @@ export function RegistrationForm() {
               name="officeIdFile"
               render={({ field }) => (
                 <FileUploadField
-                  label="Office / College ID copy (optional)"
+                  label="Office / College ID copy"
                   hint="JPG, PNG, WebP or PDF · max 5 MB"
                   accept="image/jpeg,image/png,image/webp,application/pdf"
+                  required
                   file={field.value}
                   error={errors.officeIdFile?.message}
                   onChange={field.onChange}
@@ -634,7 +622,7 @@ export function RegistrationForm() {
               )}
             />
 
-            <Field id="officeOrCollegeAddress" label="Office / College address" required error={errors.officeOrCollegeAddress?.message} className="sm:col-span-2">
+            <Field id="officeOrCollegeAddress" label="Office / College address" optional error={errors.officeOrCollegeAddress?.message} className="sm:col-span-2">
               <textarea id="officeOrCollegeAddress" rows={2} placeholder="Campus / office location & city" aria-invalid={!!errors.officeOrCollegeAddress} className={cn(fieldClass, "resize-y")} {...register("officeOrCollegeAddress")} />
             </Field>
           </div>
@@ -695,32 +683,68 @@ export function RegistrationForm() {
           </div>
         )}
 
-        {/* STEP 4: STAY & PAYMENT DETAILS */}
+        {/* STEP 4: STAY DETAILS */}
         {step === 3 && (
           <div className="space-y-6">
             <fieldset>
               <legend className={labelClass}>
                 Room type <span aria-hidden className="text-eastay">*</span>
               </legend>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {roomOptions.map((opt) => (
-                  <label key={opt.value} className="cursor-pointer">
-                    <input type="radio" value={opt.value} className="peer sr-only" {...register("roomOption")} />
-                    <span className="flex items-center justify-between rounded-2xl border border-line bg-mint/40 px-4 py-3.5 text-sm font-bold transition-colors peer-checked:border-deep peer-checked:bg-deep peer-checked:text-white">
-                      <span>{opt.label}</span>
-                      <span>{formatRupees(opt.pricePerMonth)}/mo</span>
+              <div className="flex flex-wrap gap-2">
+                {roomTypes.map((t) => (
+                  <label key={t} className="cursor-pointer">
+                    <input
+                      type="radio"
+                      name="roomKind"
+                      value={t}
+                      checked={roomType === t}
+                      onChange={() => pickRoomType(t)}
+                      className="peer sr-only"
+                    />
+                    <span className="block rounded-full border border-line bg-white px-6 py-2.5 text-sm font-bold transition-colors peer-checked:border-deep peer-checked:bg-deep peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-eastay">
+                      {roomTypeLabel[t]}
                     </span>
                   </label>
                 ))}
               </div>
+              {!roomTypes.includes("non-ac") && (
+                <p className="mt-2 text-xs text-muted">Non-AC rooms are available at Vennala only.</p>
+              )}
+            </fieldset>
+
+            <fieldset>
+              <legend className={labelClass}>
+                Sharing <span aria-hidden className="text-eastay">*</span>
+              </legend>
+              <div className="grid grid-cols-3 gap-2.5">
+                {sharingOptions.map((opt) => (
+                  <label key={opt.value} className="cursor-pointer">
+                    <input
+                      type="radio"
+                      name="roomSharing"
+                      value={opt.value}
+                      checked={roomOption === opt.value}
+                      onChange={() => setValue("roomOption", opt.value, { shouldValidate: true })}
+                      className="peer sr-only"
+                    />
+                    <span className="flex flex-col items-center rounded-2xl border border-line bg-mint/40 px-3 py-4 text-center transition-colors peer-checked:border-deep peer-checked:bg-deep peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-eastay">
+                      <span className="font-display text-3xl font-extrabold leading-none">{opt.sharing}</span>
+                      <span className="mt-1.5 text-xs font-bold">Sharing</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-3 text-sm text-muted">
+                Selected: <strong className="text-ink">{selectedRoom?.label}</strong>
+              </p>
               <FieldError message={errors.roomOption?.message} />
             </fieldset>
 
-            {/* Prefilled agreement terms */}
+            {/* Agreement terms (rent is confirmed by the management on approval) */}
             <div className="grid gap-3 rounded-2xl border border-line bg-mint/50 p-4 text-sm sm:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold text-muted">Monthly rent</p>
-                <p className="font-extrabold text-ink">{formatRupees(selectedRoom.pricePerMonth)} / month</p>
+                <p className="font-extrabold text-ink">Confirmed by the management on approval</p>
               </div>
               <div>
                 <p className="text-xs font-semibold text-muted">Rent due date</p>
@@ -738,26 +762,6 @@ export function RegistrationForm() {
                 <p className="text-xs font-semibold text-muted">Security deposit</p>
                 <p className="font-bold text-ink">{REGISTRATION_DEFAULTS.securityDepositNote}</p>
               </div>
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Field id="advancePaid" label="Advance paid (₹)" optional error={errors.advancePaid?.message}>
-                <input id="advancePaid" inputMode="decimal" placeholder="0" aria-invalid={!!errors.advancePaid} className={fieldClass} {...register("advancePaid")} />
-              </Field>
-
-              <Field id="paymentMode" label="Payment mode" required error={errors.paymentMode?.message}>
-                <select id="paymentMode" className={fieldClass} {...register("paymentMode")}>
-                  {PAYMENT_MODES.map((m) => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
-              </Field>
-
-              {(paymentMode === "UPI" || paymentMode === "Bank transfer") && (
-                <Field id="paymentRefNo" label="Transaction / Ref. no." required error={errors.paymentRefNo?.message} className="sm:col-span-2">
-                  <input id="paymentRefNo" placeholder="Enter UPI / bank reference number" aria-invalid={!!errors.paymentRefNo} className={fieldClass} {...register("paymentRefNo")} />
-                </Field>
-              )}
             </div>
           </div>
         )}
@@ -808,18 +812,6 @@ export function RegistrationForm() {
                 />
               )}
             />
-
-            <div className="grid gap-5 sm:grid-cols-3">
-              <Field id="confirmName" label="Resident name" error={undefined}>
-                <input id="confirmName" readOnly value={fullName || "—"} className={cn(fieldClass, "opacity-75")} />
-              </Field>
-              <Field id="place" label="Place" required error={errors.place?.message}>
-                <input id="place" placeholder="e.g. Kochi" aria-invalid={!!errors.place} className={fieldClass} {...register("place")} />
-              </Field>
-              <Field id="declarationDate" label="Date" required error={errors.declarationDate?.message}>
-                <input id="declarationDate" type="date" readOnly className={cn(fieldClass, "opacity-75")} {...register("declarationDate")} />
-              </Field>
-            </div>
           </div>
         )}
 

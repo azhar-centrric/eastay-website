@@ -20,7 +20,9 @@ const SHRINK_ABOVE_BYTES = 800 * 1024;
  * If anything goes wrong the original file is sent unchanged.
  */
 async function shrinkImage(file: File): Promise<File> {
-  if (!file.type.startsWith("image/") || file.size <= SHRINK_ABOVE_BYTES) return file;
+  // WebP is always converted to JPEG, because the agreement PDF cannot print WebP photos.
+  const mustConvert = file.type === "image/webp";
+  if (!file.type.startsWith("image/") || (file.size <= SHRINK_ABOVE_BYTES && !mustConvert)) return file;
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
@@ -36,7 +38,7 @@ async function shrinkImage(file: File): Promise<File> {
     ctx.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
-    if (!blob || blob.size >= file.size) return file;
+    if (!blob || (blob.size >= file.size && !mustConvert)) return file;
     return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg" });
   } catch {
     return file;
@@ -82,15 +84,9 @@ async function buildRegistrationFormData(values: RegistrationFormValues): Promis
     vehicleType: values.vehicleType,
     vehicleRegNo: values.vehicleRegNo,
     roomType: room?.label ?? values.roomOption,
-    monthlyRent: room ? String(room.pricePerMonth) : "",
     rentDueDay: REGISTRATION_DEFAULTS.rentDueDay,
-    advancePaid: values.advancePaid || "0",
-    paymentMode: values.paymentMode,
-    paymentRefNo: values.paymentRefNo,
     acceptedTerms: String(values.acceptedTerms),
     signatureDataUrl: values.signatureDataUrl,
-    place: values.place,
-    declarationDate: values.declarationDate,
     submittedAt: new Date().toISOString(),
   };
 
@@ -101,11 +97,11 @@ async function buildRegistrationFormData(values: RegistrationFormValues): Promis
   const [photo, idProofFile, officeIdFile] = await Promise.all([
     shrinkImage(values.photo),
     shrinkImage(values.idProofFile),
-    values.officeIdFile ? shrinkImage(values.officeIdFile) : Promise.resolve(undefined),
+    shrinkImage(values.officeIdFile),
   ]);
   fd.append("photo", photo);
   fd.append("idProofFile", idProofFile);
-  if (officeIdFile) fd.append("officeIdFile", officeIdFile);
+  fd.append("officeIdFile", officeIdFile);
 
   return fd;
 }

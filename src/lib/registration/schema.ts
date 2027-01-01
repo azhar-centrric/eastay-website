@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { hostels, roomGroups, roomTypeLabel, type HostelId, type RoomType } from "@/config/hostels";
+import { roomTypeLabel, type HostelId, type RoomType } from "@/config/hostels";
 
 export const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 export const IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -9,21 +9,32 @@ export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] a
 export const ID_PROOF_TYPES = ["Aadhaar", "Passport", "Driving licence", "Voter ID"] as const;
 export const OCCUPATIONS = ["Working professional", "Student", "Other"] as const;
 export const VEHICLE_TYPES = ["None", "Bike", "Car"] as const;
-export const PAYMENT_MODES = ["Pay at check-in", "UPI", "Bank transfer", "Cash"] as const;
 
-export type RoomOptionValue = `${RoomType}-${4 | 6}`;
+export type RoomOptionValue = `${RoomType}-${3 | 4 | 6}`;
+
+/**
+ * Room choices on the registration form. Prices are not shown or collected here:
+ * the management confirms the rent when the registration is approved.
+ * To add or remove a choice, edit this list (and the portal's HOSTEL_ROOM_OPTIONS to match).
+ */
+const REGISTRATION_SHARING: Record<HostelId, Record<RoomType, (3 | 4 | 6)[]>> = {
+  "hostel-1": { ac: [4, 6], "non-ac": [] },
+  "hostel-2": { ac: [3, 4, 6], "non-ac": [3, 4, 6] },
+};
 
 export function getRoomOptionsForHostel(hostelId: HostelId): {
   value: RoomOptionValue;
   label: string;
-  pricePerMonth: number;
+  type: RoomType;
+  sharing: 3 | 4 | 6;
 }[] {
-  const hostel = hostels.find((h) => h.id === hostelId) ?? hostels[0];
-  return roomGroups(hostel).flatMap(({ type, rooms }) =>
-    rooms.map((r) => ({
-      value: `${type}-${r.sharing}` as RoomOptionValue,
-      label: `${r.sharing} Sharing (${roomTypeLabel[type]})`,
-      pricePerMonth: r.pricePerMonth,
+  const groups = REGISTRATION_SHARING[hostelId] ?? REGISTRATION_SHARING["hostel-1"];
+  return (["ac", "non-ac"] as const).flatMap((type) =>
+    groups[type].map((sharing) => ({
+      value: `${type}-${sharing}` as RoomOptionValue,
+      label: `${sharing} Sharing (${roomTypeLabel[type]})`,
+      type,
+      sharing,
     })),
   );
 }
@@ -67,12 +78,6 @@ const requiredFile = (allowedTypes: readonly string[], label: string, hint: stri
     .refine((file) => file.size <= MAX_FILE_SIZE_BYTES, "File size must be 5 MB or less")
     .refine((file) => allowedTypes.includes(file.type), hint);
 
-const optionalFile = (allowedTypes: readonly string[], hint: string) =>
-  z
-    .custom<File | undefined>((val) => val === undefined || (typeof File !== "undefined" && val instanceof File))
-    .refine((file) => !file || file.size <= MAX_FILE_SIZE_BYTES, "File size must be 5 MB or less")
-    .refine((file) => !file || allowedTypes.includes(file.type), hint);
-
 export const registrationSchema = z
   .object({
     // Step 1: Hostel & Resident Details
@@ -110,8 +115,8 @@ export const registrationSchema = z
     companyOrInstitution: z.string().trim().min(2, "Please enter your company or institution name").max(120),
     designationOrCourse: z.string().trim().min(2, "Please enter your designation or course").max(120),
     employeeOrStudentId: z.string().trim().max(60),
-    officeOrCollegeAddress: z.string().trim().min(4, "Please enter your office or college address").max(300),
-    officeIdFile: optionalFile(DOC_MIME_TYPES, "Upload a JPG, PNG, WebP, or PDF file"),
+    officeOrCollegeAddress: z.string().trim().max(300),
+    officeIdFile: requiredFile(DOC_MIME_TYPES, "a copy of your office / college ID", "Upload a JPG, PNG, WebP, or PDF file"),
 
     // Step 3: Emergency Contact & Vehicle
     emergencyName: z.string().trim().min(2, "Please enter an emergency contact name").max(100),
@@ -124,13 +129,7 @@ export const registrationSchema = z
     vehicleRegNo: z.string().trim().max(30),
 
     // Step 4: Stay & Payment Details
-    roomOption: z.enum(["ac-6", "ac-4", "non-ac-6", "non-ac-4"]),
-    advancePaid: z
-      .string()
-      .trim()
-      .refine((v) => !v || (/^\d+(\.\d{1,2})?$/.test(v) && Number(v) >= 0), "Enter a valid amount"),
-    paymentMode: z.enum(PAYMENT_MODES),
-    paymentRefNo: z.string().trim().max(80),
+    roomOption: z.enum(["ac-3", "ac-4", "ac-6", "non-ac-3", "non-ac-4", "non-ac-6"]),
 
     // Step 5: Terms & Declaration
     acceptedTerms: z.boolean().refine((v) => v === true, "You must accept the terms, conditions and house rules"),
@@ -138,8 +137,6 @@ export const registrationSchema = z
       .string()
       .min(1, "Please draw or upload your signature")
       .refine((v) => v.startsWith("data:image/"), "Invalid signature image"),
-    place: z.string().trim().min(2, "Please enter your place").max(80),
-    declarationDate: z.string().min(1),
   })
   .superRefine((data, ctx) => {
     if (data.idProofType === "Aadhaar") {
@@ -160,9 +157,6 @@ export const registrationSchema = z
     const validRooms = getRoomOptionsForHostel(data.hostelId).map((r) => r.value);
     if (!validRooms.includes(data.roomOption)) {
       ctx.addIssue({ code: "custom", path: ["roomOption"], message: "Please select an available room type for this hostel" });
-    }
-    if ((data.paymentMode === "UPI" || data.paymentMode === "Bank transfer") && data.paymentRefNo.length < 4) {
-      ctx.addIssue({ code: "custom", path: ["paymentRefNo"], message: "Please enter the transaction / reference number" });
     }
   });
 
@@ -191,6 +185,6 @@ export const STEP_FIELDS: (keyof RegistrationFormValues)[][] = [
   ],
   ["occupation", "occupationOther", "companyOrInstitution", "designationOrCourse", "employeeOrStudentId", "officeOrCollegeAddress", "officeIdFile"],
   ["emergencyName", "emergencyRelationship", "emergencyPhone", "emergencyAltPhone", "localGuardianName", "localGuardianPhone", "vehicleType", "vehicleRegNo"],
-  ["roomOption", "advancePaid", "paymentMode", "paymentRefNo"],
-  ["acceptedTerms", "signatureDataUrl", "place", "declarationDate"],
+  ["roomOption"],
+  ["acceptedTerms", "signatureDataUrl"],
 ];
